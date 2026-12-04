@@ -168,7 +168,8 @@ export async function run(sb: SB, opts: { from?: string; dry?: boolean }) {
         buyer_freight: num(d.transporte?.frete),
         commission_fee: commission, shipping_cost: shippingCost,
         net_amount: round2(total - commission - shippingCost),
-        payment_method: [metodo, forma].filter(Boolean).join(' · ') || null,
+        // O marketplace informa o método real (pix, cartão…); a forma do Bling é só o padrão da integração
+        payment_method: metodo ? metodo.charAt(0).toUpperCase() + metodo.slice(1) : forma ?? null,
         payment_release: ymd(parcela.dataVencimento),
         status: sitId === SIT_CANCELADO ? 'cancelado' : 'ativo',
         bling_situacao_id: sitId, bling_situacao: sitName.get(sitId) ?? null,
