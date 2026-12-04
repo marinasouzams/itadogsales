@@ -5,11 +5,12 @@ import {
   LayoutDashboard, Users, UserCheck, ShoppingCart, MapPin,
   Target, BarChart3, Shield, RefreshCw, Settings, LogOut,
   Menu, X, ChevronDown, Wifi, WifiOff, Package, DollarSign, CheckSquare,
-  Scissors, Warehouse, LayoutGrid, ClipboardList, Truck, Banknote, Bell, FileBarChart, GitMerge,
+  Scissors, Warehouse, ShoppingBag, LayoutGrid, ClipboardList, Truck, Banknote, Bell, FileBarChart, GitMerge,
 } from 'lucide-react'
 import NotificationPanel from '@/components/shared/NotificationPanel'
 import { useAuth } from '@/contexts/AuthContext'
 import { useSync } from '@/contexts/SyncContext'
+import { useOnlineSales } from '@/contexts/OnlineSalesContext'
 import { cn, getInitials, getAvatarColor } from '@/utils'
 import type { User } from '@/types'
 
@@ -25,6 +26,7 @@ export const NAV_GROUPS = [
       { to: '/admin/clientes', label: 'Clientes', icon: Users },
       { to: '/admin/pedidos', label: 'Pedidos', icon: ShoppingCart },
       { to: '/admin/atacado', label: 'Atacado', icon: Warehouse },
+      { to: '/admin/vendas-online', label: 'Vendas Online', icon: ShoppingBag, badge: 'online' as const },
       { to: '/admin/visitas', label: 'Visitas', icon: MapPin },
       { to: '/admin/crm', label: 'CRM', icon: Target },
       { to: '/admin/produtos', label: 'Produtos', icon: Package },
@@ -76,6 +78,7 @@ type SidebarProps = {
 }
 
 export function SidebarContent({ user, setSidebarOpen, onLogout }: SidebarProps) {
+  const { unseen } = useOnlineSales()
   return (
     <div className="flex flex-col h-full">
       {/* Logo */}
@@ -113,7 +116,12 @@ export function SidebarContent({ user, setSidebarOpen, onLogout }: SidebarProps)
                   }
                 >
                   <item.icon className="w-4 h-4 flex-shrink-0" />
-                  {item.label}
+                  <span className="flex-1">{item.label}</span>
+                  {'badge' in item && item.badge === 'online' && unseen.length > 0 && (
+                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-emerald-500 text-white text-[11px] font-bold flex items-center justify-center">
+                      {unseen.length}
+                    </span>
+                  )}
                 </NavLink>
               ))}
             </div>

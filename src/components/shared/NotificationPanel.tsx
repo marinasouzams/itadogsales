@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Bell, X, Check, CheckCheck } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { useNotifications } from '@/hooks/useData'
+import { useOnlineSales } from '@/contexts/OnlineSalesContext'
 import { markNotificationRead, markAllNotificationsRead } from '@/services/db'
-import { cn } from '@/utils'
+import { cn, formatCurrency } from '@/utils'
 
 const TYPE_ICONS: Record<string, string> = {
   new_client: '👤',
@@ -22,7 +24,9 @@ export default function NotificationPanel() {
   const { data: notifications = [], refetch } = useNotifications()
   const panelRef = useRef<HTMLDivElement>(null)
 
-  const unread = notifications.filter(n => !n.read).length
+  const { unseen: onlineUnseen, markSeen } = useOnlineSales()
+  const navigate = useNavigate()
+  const unread = notifications.filter(n => !n.read).length + onlineUnseen.length
 
   // Close on outside click
   useEffect(() => {
@@ -42,6 +46,7 @@ export default function NotificationPanel() {
 
   const handleMarkAllRead = async () => {
     await markAllNotificationsRead()
+    if (onlineUnseen.length) await markSeen()
     refetch()
   }
 
@@ -99,7 +104,24 @@ export default function NotificationPanel() {
 
             {/* List */}
             <div className="max-h-96 overflow-y-auto divide-y divide-slate-50">
-              {notifications.length === 0 ? (
+              {onlineUnseen.map(o => (
+                <div key={`online-${o.blingId}`}
+                  className="flex items-start gap-3 px-4 py-3 cursor-pointer hover:bg-slate-50 transition-colors bg-emerald-50/50"
+                  onClick={() => { setOpen(false); navigate(`/admin/vendas-online/${o.blingId}`) }}>
+                  <span className="text-xl flex-shrink-0 mt-0.5">🛍️</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-slate-900 leading-tight">Nova venda · {o.channel} · {formatCurrency(o.total)}</p>
+                    <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">
+                      Pedido {o.number}{o.customerName ? ` · ${o.customerName}` : ''}{o.city ? ` · ${o.city}/${o.state ?? ''}` : ''}
+                    </p>
+                    <p className="text-[10px] text-slate-400 mt-1">{timeAgo(o.createdAt)}</p>
+                  </div>
+                  <button onClick={e => { e.stopPropagation(); markSeen([o.blingId]) }} className="flex-shrink-0 mt-1" aria-label="Marcar como vista">
+                    <Check className="w-4 h-4 text-primary-600" />
+                  </button>
+                </div>
+              ))}
+              {notifications.length === 0 && onlineUnseen.length === 0 ? (
                 <div className="text-center py-10 text-slate-400">
                   <Bell className="w-8 h-8 mx-auto mb-2 opacity-30" />
                   <p className="text-sm">Nenhuma notificação</p>

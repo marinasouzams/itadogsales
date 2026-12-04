@@ -11,7 +11,7 @@ import type {
   ProductAttribute, ProductAttributeValue, ProductAttributeAssignment,
   RouteSession, CreditScore, FinancialReceivable, ReceivableStatus, WriteOffReason,
   Task, TaskStatus, TaskPriority, TaskRecurrence, TaskComment, Region,
-  WholesaleOrder, WholesaleOrderItem,
+  WholesaleOrder, WholesaleOrderItem, OnlineOrder, OnlineOrderItem,
 } from '@/types'
 import { REVENUE_STATUSES, saleDateOf, financialBaseDate } from '@/types'
 
@@ -1922,4 +1922,81 @@ export async function syncWholesaleNow(): Promise<{ novos: number; atualizados: 
 /** Interessa só quem conta: pedido ativo e não marcado como ignorado. */
 export function wholesaleCounts(o: Pick<WholesaleOrder, 'status' | 'ignored'>): boolean {
   return o.status === 'ativo' && !o.ignored
+}
+
+// ═══════════════════════════════════════════════════════════
+// VENDAS ONLINE — pedidos de marketplace lidos do Bling (somente leitura)
+// ═══════════════════════════════════════════════════════════
+const num = (v: unknown) => Number(v ?? 0) || 0
+function parseOnlineOrder(r: Record<string, unknown>): OnlineOrder {
+  const o = mapRow<OnlineOrder>(r)
+  return {
+    ...o,
+    total: num(o.total), productsTotal: num(o.productsTotal), discount: num(o.discount),
+    buyerFreight: num(o.buyerFreight), commissionFee: num(o.commissionFee),
+    shippingCost: num(o.shippingCost), netAmount: num(o.netAmount),
+  }
+}
+
+export async function getOnlineOrders(): Promise<OnlineOrder[]> {
+  const { data } = await db().from('online_orders').select('*')
+    .order('sale_date', { ascending: false }).order('created_at', { ascending: false }).range(0, 4999)
+  return ((data ?? []) as Record<string, unknown>[]).map(parseOnlineOrder)
+}
+
+export async function getOnlineOrderItems(orderBlingId?: number): Promise<OnlineOrderItem[]> {
+  let q = db().from('online_order_items').select('*').order('order_bling_id').order('line')
+  if (orderBlingId) q = q.eq('order_bling_id', orderBlingId)
+  const { data } = await q.range(0, 9999)
+  return rows<OnlineOrderItem>(data).map(i => ({ ...i, quantity: num(i.quantity), unitPrice: num(i.unitPrice), discount: num(i.discount), total: num(i.total) }))
+}
+
+/** Vendas online ainda não vistas (selo no menu e no sininho). */
+export async function getUnseenOnlineOrders(): Promise<OnlineOrder[]> {
+  const { data } = await db().from('online_orders').select('*').is('seen_at', null)
+    .order('created_at', { ascending: false }).limit(50)
+  return ((data ?? []) as Record<string, unknown>[]).map(parseOnlineOrder)
+}
+
+export async function markOnlineSeen(ids?: number[]): Promise<void> {
+  await db().rpc('online_mark_seen', { p_ids: ids ?? null })
+}
+
+export async function setOnlineShipped(blingId: number, shipped: boolean): Promise<void> {
+  const { error } = await db().rpc('online_set_shipped', { p_id: blingId, p_shipped: shipped })
+  if (error) throw new Error(error.message)
+}
+
+/** Pede à função bling-online para ler as vendas online agora (admin logado). */
+export async function syncOnlineNow(): Promise<{ novos: number; atualizados: number; erros: number }> {
+  const { data: { session } } = await db().auth.getSession()
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/bling-online`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` },
+    body: JSON.stringify({}),
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(body?.error ?? 'Não foi possível atualizar as vendas online agora.')
+  return body
+}
+
+/** Conta no faturamento: pedido ativo (cancelado fica fora). */
+export function onlineCounts(o: Pick<OnlineOrder, 'status'>): boolean {
+  return o.status === 'ativo'
+}
+
+/** Ainda falta despachar: ativo, não enviado. */
+export function onlinePendingShipment(o: Pick<OnlineOrder, 'status' | 'shippedAt'>): boolean {
+  return o.status === 'ativo' && !o.shippedAt
+}
+
+/** Escuta vendas online novas em tempo real. Devolve a função para parar de escutar. */
+export function subscribeOnlineOrders(onInsert: (o: OnlineOrder) => void, onChange?: () => void): () => void {
+  if (!supabase) return () => {}
+  const ch = supabase.channel(`online-orders-${Math.random().toString(36).slice(2)}`)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'online_orders' },
+      payload => onInsert(parseOnlineOrder(payload.new as Record<string, unknown>)))
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'online_orders' }, () => onChange?.())
+    .subscribe()
+  return () => { supabase?.removeChannel(ch) }
 }

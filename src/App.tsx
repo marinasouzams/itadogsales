@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { SyncProvider } from '@/contexts/SyncContext'
+import { OnlineSalesProvider } from '@/contexts/OnlineSalesContext'
 import { RequireAuth, RedirectIfLoggedIn } from '@/routes'
 
 import Login from '@/pages/auth/Login'
@@ -27,6 +28,8 @@ import AdminPedidos from '@/pages/admin/AdminPedidos'
 import AdminPedidoDetalhes from '@/pages/admin/AdminPedidoDetalhes'
 import AdminAtacado from '@/pages/admin/AdminAtacado'
 import AdminAtacadoPedido from '@/pages/admin/AdminAtacadoPedido'
+import AdminVendasOnline from '@/pages/admin/AdminVendasOnline'
+import AdminVendasOnlinePedido from '@/pages/admin/AdminVendasOnlinePedido'
 import AdminVisitas from '@/pages/admin/AdminVisitas'
 import AdminRelatorios from '@/pages/admin/Relatorios'
 import AdminAuditoria from '@/pages/admin/Auditoria'
@@ -56,6 +59,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <SyncProvider>
+         <OnlineSalesProvider>
           <Routes>
             {/* Public */}
             <Route element={<RedirectIfLoggedIn />}>
@@ -91,6 +95,8 @@ export default function App() {
               <Route path="/admin/pedidos/:id" element={<AdminPedidoDetalhes />} />
               <Route path="/admin/atacado" element={<AdminAtacado />} />
               <Route path="/admin/atacado/:id" element={<AdminAtacadoPedido />} />
+              <Route path="/admin/vendas-online" element={<AdminVendasOnline />} />
+              <Route path="/admin/vendas-online/:id" element={<AdminVendasOnlinePedido />} />
               <Route path="/admin/visitas" element={<AdminVisitas />} />
               <Route path="/admin/relatorios" element={<AdminRelatorios />} />
               <Route path="/admin/auditoria" element={<AdminAuditoria />} />
@@ -122,6 +128,7 @@ export default function App() {
             {/* Fallback */}
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
+         </OnlineSalesProvider>
         </SyncProvider>
       </AuthProvider>
     </BrowserRouter>

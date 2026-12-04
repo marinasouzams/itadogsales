@@ -1095,3 +1095,65 @@ export interface WholesaleOrderItem {
   discount: number
   total: number
 }
+
+/** Venda online (marketplace) lida do Bling — somente leitura, exceto visto/enviado. */
+export interface OnlineOrder {
+  blingId: number
+  /** Número do pedido no Bling */
+  number: string
+  storeId?: number
+  /** Nome da loja: Mercado Livre, Shopee… */
+  channel: string
+  /** Número do pedido no marketplace */
+  marketplaceOrder?: string
+  saleDate: string
+  /** Entrega prevista ao cliente (Bling) */
+  expectedDelivery?: string
+  /** Prazo para despachar */
+  shipBy?: string
+  shipBySource: 'estimado' | 'marketplace'
+  customerName?: string
+  customerNickname?: string
+  city?: string
+  state?: string
+  shippingAddress?: { name: string; street: string; number: string; complement: string; neighborhood: string; city: string; state: string; zipCode: string }
+  shippingService?: string
+  trackingCode?: string
+  total: number
+  productsTotal: number
+  discount: number
+  buyerFreight: number
+  commissionFee: number
+  shippingCost: number
+  netAmount: number
+  paymentMethod?: string
+  paymentRelease?: string
+  status: 'ativo' | 'cancelado'
+  blingSituacaoId?: number
+  blingSituacao?: string
+  nfeId?: number
+  nfeNumber?: string
+  nfeStatus?: string
+  nfeDanfeUrl?: string
+  itemsCount: number
+  notes?: string
+  shippedAt?: string
+  shippedSource?: 'manual' | 'bling' | 'marketplace'
+  seenAt?: string
+  syncedAt: string
+  createdAt: string
+}
+
+export interface OnlineOrderItem {
+  orderBlingId: number
+  line: number
+  productBlingId?: number
+  productId?: string
+  code?: string
+  description: string
+  unit?: string
+  quantity: number
+  unitPrice: number
+  discount: number
+  total: number
+}

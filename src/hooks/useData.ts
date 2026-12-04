@@ -10,7 +10,7 @@ import type {
   ProductAttribute, ProductAttributeValue, ProductAttributeAssignment,
   RouteSession, CreditScore, FinancialReceivable, AppNotification,
   Task, TaskComment, TaskStatus, Region,
-  WholesaleOrder, WholesaleOrderItem,
+  WholesaleOrder, WholesaleOrderItem, OnlineOrder, OnlineOrderItem,
 } from '@/types'
 
 // ── genérico ─────────────────────────────────────────────────
@@ -226,4 +226,11 @@ export function useWholesaleOrders() {
 }
 export function useWholesaleItems(orderBlingId?: number) {
   return useAsync<WholesaleOrderItem[]>(() => db.getWholesaleOrderItems(orderBlingId), [orderBlingId])
+}
+
+export function useOnlineOrders() {
+  return useAsync<OnlineOrder[]>(() => db.getOnlineOrders())
+}
+export function useOnlineItems(orderBlingId?: number) {
+  return useAsync<OnlineOrderItem[]>(() => db.getOnlineOrderItems(orderBlingId), [orderBlingId])
 }
