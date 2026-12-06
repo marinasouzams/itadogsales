@@ -11,13 +11,16 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
   const [error, setError] = useState('')
-  const { login, isLoading } = useAuth()
+  const [submitting, setSubmitting] = useState(false)
+  const { login } = useAuth()
   const navigate = useNavigate()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    const result = await login(email, password)
+    setSubmitting(true)
+    const result = await login(email, password).catch(() => ({ success: false, error: 'Sem conexão com o servidor. Confira a internet e tente de novo.' }))
+    setSubmitting(false)
     if (result.success) {
       const user = JSON.parse(localStorage.getItem('ita_auth_user') ?? '{}')
       navigate(user.role === 'admin' ? '/admin' : '/rep')
@@ -54,7 +57,11 @@ export default function Login() {
               onChange={e => setEmail(e.target.value)}
               placeholder="seu@email.com.br"
               className={cn('input', error && 'border-red-300 focus:border-red-400 focus:ring-red-100')}
-              autoComplete="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              inputMode="email"
             />
           </div>
 
@@ -93,10 +100,10 @@ export default function Login() {
 
           <button
             type="submit"
-            disabled={isLoading || !email || !password}
+            disabled={submitting || !email || !password}
             className="btn-primary w-full h-12 text-base mt-2 flex items-center justify-center gap-2"
           >
-            {isLoading ? (
+            {submitting ? (
               <Loader2 className="w-5 h-5 animate-spin" />
             ) : (
               <>

@@ -88,17 +88,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     if (!supabase) return { success: false, error: 'Sistema não configurado.' }
-    setIsLoading(true)
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) { setIsLoading(false); return { success: false, error: 'E-mail ou senha incorretos.' } }
+    // Sem mexer no isLoading global: ele esconde a tela de login e a mensagem de erro se perdia
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
+    if (error) {
+      const msg = /invalid login credentials/i.test(error.message) ? 'E-mail ou senha incorretos.'
+        : /network|fetch/i.test(error.message) ? 'Sem conexão com o servidor. Confira a internet e tente de novo.'
+        : `Não foi possível entrar: ${error.message}`
+      return { success: false, error: msg }
+    }
     if (data.user) {
       const { data: p } = await supabase.from('profiles').select('*').eq('id', data.user.id).single()
-      if (p) persist(profileToUser(p as Record<string, unknown>))
-      setIsLoading(false)
-      return { success: true }
+      if (p) { persist(profileToUser(p as Record<string, unknown>)); return { success: true } }
     }
-    setIsLoading(false)
-    return { success: false, error: 'Erro ao carregar perfil.' }
+    return { success: false, error: 'Entrou, mas não foi possível carregar o perfil. Tente de novo.' }
   }, [persist])
 
   const logout = useCallback(async () => {
