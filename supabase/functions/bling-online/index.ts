@@ -10,6 +10,7 @@
  * Deploy com verify_jwt = false; a autorização é feita em authorizeInternal().
  */
 import { adminClient, authorizeInternal, blingFetch, BlingError, logSync } from '../_shared/bling.ts'
+import { sendPushToAdmins } from '../_shared/push.ts'
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 
 type SB = SupabaseClient
@@ -208,6 +209,23 @@ export async function run(sb: SB, opts: { from?: string; dry?: boolean }) {
       if (!prev) {
         stats.novos++
         await logSync(sb, { entity: 'pedidos', action: 'online', message: `Venda online ${channel} nº ${row.number}: R$ ${total.toFixed(2)}`, bling_id: String(row.bling_id) })
+        // Aviso no celular (só para venda recente: a importação de pedidos antigos não apita)
+        if (row.status === 'ativo' && Date.now() - Date.parse(`${saleDate}T12:00:00Z`) < 3 * 24 * 3600 * 1000) {
+          const money = total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+          const what = items.map(i => `${i.quantity}× ${i.description}`).join(', ')
+          const where = row.city ? ` · ${row.city}/${row.state ?? ''}` : ''
+          const until = row.ship_by ? ` · despachar até ${String(row.ship_by).slice(8, 10)}/${String(row.ship_by).slice(5, 7)}` : ''
+          try {
+            await sendPushToAdmins(sb, {
+              title: `Nova venda · ${channel} · ${money}`,
+              body: `${what}${where}${until}`.slice(0, 180),
+              url: `/admin/vendas-online/${row.bling_id}`,
+              tag: `online-${row.bling_id}`,
+            })
+          } catch (e) {
+            await logSync(sb, { level: 'warn', entity: 'pedidos', action: 'push', message: `Aviso no celular falhou: ${e instanceof Error ? e.message : String(e)}` })
+          }
+        }
       } else stats.atualizados++
     } catch (e) {
       stats.erros++

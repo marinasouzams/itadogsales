@@ -49,6 +49,8 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // 4 MB
+        // Avisos no celular (push) — ver public/push-sw.js
+        importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         // Garante que o novo SW tome controle imediatamente em todos os deploys
         skipWaiting: true,

@@ -6,6 +6,7 @@ import { useOnlineOrders, useOnlineItems } from '@/hooks/useData'
 import { useOnlineSales } from '@/contexts/OnlineSalesContext'
 import { syncOnlineNow, onlineCounts, onlinePendingShipment, setOnlineShipped } from '@/services/db'
 import { LoadingSpinner, EmptyState } from '@/components/shared/LoadingState'
+import PushSetupCard from '@/components/shared/PushSetupCard'
 import { periodRange, PERIOD_LABELS, type PeriodKey } from '@/services/reportExport'
 import { formatCurrency, formatDate, formatRelative, cn } from '@/utils'
 import type { OnlineOrder, OnlineOrderItem } from '@/types'
@@ -210,6 +211,8 @@ export default function AdminVendasOnline() {
             </button>
           </div>
         </div>
+
+        <PushSetupCard />
 
         <div className="flex flex-wrap items-center gap-2">
           {PERIODS.map(([k, label]) => (

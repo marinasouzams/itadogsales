@@ -2000,3 +2000,36 @@ export function subscribeOnlineOrders(onInsert: (o: OnlineOrder) => void, onChan
     .subscribe()
   return () => { supabase?.removeChannel(ch) }
 }
+
+// ═══════════════════════════════════════════════════════════
+// AVISOS NO CELULAR (Web Push)
+// ═══════════════════════════════════════════════════════════
+export async function getPushPublicKey(): Promise<string | null> {
+  const { data } = await db().rpc('push_vapid_public')
+  return (data as string | null) ?? null
+}
+
+export async function savePushSubscription(sub: PushSubscription, device: string): Promise<void> {
+  const j = sub.toJSON()
+  const { error } = await db().rpc('push_subscribe', {
+    p_endpoint: sub.endpoint, p_p256dh: j.keys?.p256dh ?? '', p_auth: j.keys?.auth ?? '', p_device: device,
+  })
+  if (error) throw new Error(error.message)
+}
+
+export async function removePushSubscription(endpoint: string): Promise<void> {
+  await db().rpc('push_unsubscribe', { p_endpoint: endpoint })
+}
+
+/** Manda um aviso de teste para os aparelhos do usuário logado. */
+export async function sendTestPush(): Promise<{ sent: number; devices: number; failed: number; errors: string[] }> {
+  const { data: { session } } = await db().auth.getSession()
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/push-send`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` },
+    body: JSON.stringify({ test: true }),
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(body?.error ?? 'Não foi possível enviar o teste.')
+  return body
+}
