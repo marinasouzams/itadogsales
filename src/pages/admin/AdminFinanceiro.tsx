@@ -13,6 +13,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { deleteReceivable, logAudit, registerPayment, writeOffReceivable } from '@/services/db'
 import { WRITE_OFF_REASONS } from '@/types'
 import type { FinancialReceivable, ReceivableStatus, WriteOffReason } from '@/types'
+import { ReceivablePeriodFilter, ReceivablePeriodSummary, matchReceivablePeriod, type ReceivableDateField } from '@/components/shared/ReceivablePeriodFilter'
 
 // ── helpers ────────────────────────────────────────────────────────────────
 
@@ -202,6 +203,7 @@ export default function AdminFinanceiro() {
   const [repFilter, setRepFilter] = useState('todos')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
+  const [dateField, setDateField] = useState<ReceivableDateField>('vencimento')
 
   // modal
   const [selected, setSelected] = useState<FinancialReceivable | null>(null)
@@ -261,10 +263,9 @@ export default function AdminFinanceiro() {
       || (statusFilter === 'vencido' ? isOverdue(r) : r.status === statusFilter && !isOverdue(r))
     const matchRep = repFilter === 'todos' || r.repId === repFilter
     const matchMethod = methodFilter === 'todos' || forma === methodFilter
-    const matchFrom = !dateFrom || r.dueDate >= dateFrom
-    const matchTo = !dateTo || r.dueDate <= dateTo
-    return matchSearch && matchStatus && matchRep && matchMethod && matchFrom && matchTo
-  }), [receivables, search, statusFilter, repFilter, methodFilter, dateFrom, dateTo, formaOf])
+    const matchPeriod = matchReceivablePeriod(r, dateField, dateFrom, dateTo)
+    return matchSearch && matchStatus && matchRep && matchMethod && matchPeriod
+  }), [receivables, search, statusFilter, repFilter, methodFilter, dateFrom, dateTo, dateField, formaOf])
 
   // Ordena por prioridade de cobrança: atraso → vence hoje → próximos → demais
   const sortedFiltered = useMemo(() => {
@@ -469,9 +470,11 @@ export default function AdminFinanceiro() {
     setMethodFilter('todos')
     setDateFrom('')
     setDateTo('')
+    setDateField('vencimento')
   }
 
-  const hasFilters = search || statusFilter !== 'todos' || repFilter !== 'todos' || methodFilter !== 'todos' || dateFrom || dateTo
+  const hasFilters = search || statusFilter !== 'todos' || repFilter !== 'todos' || methodFilter !== 'todos' || dateFrom || dateTo || dateField !== 'vencimento'
+  const showPeriodSummary = dateField === 'recebimento' || !!dateFrom || !!dateTo
 
   return (
     <AdminLayout title="Financeiro">
@@ -604,20 +607,6 @@ export default function AdminFinanceiro() {
               ))}
             </select>
 
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={e => setDateFrom(e.target.value)}
-              className="px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500"
-            />
-
-            <input
-              type="date"
-              value={dateTo}
-              onChange={e => setDateTo(e.target.value)}
-              className="px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500"
-            />
-
             {hasFilters && (
               <button
                 onClick={clearFilters}
@@ -628,7 +617,21 @@ export default function AdminFinanceiro() {
               </button>
             )}
           </div>
+          <div className="mt-3 pt-3 border-t border-slate-100">
+            <ReceivablePeriodFilter
+              receivables={receivables}
+              field={dateField}
+              onField={setDateField}
+              from={dateFrom}
+              to={dateTo}
+              onRange={(f, t) => { setDateFrom(f); setDateTo(t) }}
+            />
+          </div>
         </div>
+
+        {showPeriodSummary && !loading && (
+          <ReceivablePeriodSummary list={filtered} field={dateField} from={dateFrom} to={dateTo} />
+        )}
 
         {/* Table / Cards */}
         <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
@@ -682,6 +685,9 @@ export default function AdminFinanceiro() {
                           <td className="px-2.5 py-2.5"><PaymentMethodBadge method={formaOf(r)} /></td>
                           <td className="px-2.5 py-2.5 whitespace-nowrap">
                             <span className={cn(overdue ? 'text-red-600 font-semibold' : 'text-slate-600')}>{formatDate(r.dueDate)}</span>
+                            {r.paidAmount > 0 && r.paymentDate && (
+                              <span className="block text-[10px] text-green-700">recebido {formatDate(r.paymentDate)}</span>
+                            )}
                           </td>
                           <td className="px-2.5 py-2.5 text-slate-500 whitespace-nowrap text-right text-xs">{formatCurrency(r.amount)}</td>
                           <td className={cn('px-2.5 py-2.5 font-semibold whitespace-nowrap text-right', overdue ? 'text-red-600' : 'text-slate-900')}>
@@ -757,6 +763,9 @@ export default function AdminFinanceiro() {
                           <p className={cn('font-semibold', overdue ? 'text-red-600' : 'text-slate-700')}>
                             {formatDate(r.dueDate)}
                           </p>
+                          {r.paidAmount > 0 && r.paymentDate && (
+                            <p className="text-[10px] text-green-700">recebido {formatDate(r.paymentDate)}</p>
+                          )}
                         </div>
                         <div>
                           <p className="text-slate-400 mb-0.5">A Receber</p>

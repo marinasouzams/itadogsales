@@ -23,6 +23,7 @@ import type { SeamstressPaymentStatus } from '@/types'
 import { formatCurrency, formatDate, cn } from '@/utils'
 import { wholesaleCounts } from '@/services/db'
 import { saleDateOf, REVENUE_STATUSES, type OrderStatus, type Order } from '@/types'
+import { ReceivablePeriodFilter, ReceivablePeriodSummary, matchReceivablePeriod, periodText, type ReceivableDateField } from '@/components/shared/ReceivablePeriodFilter'
 import {
   exportExcel, exportPDF,
   ORDER_STATUS_PT, VISIT_RESULT_PT, RECEIVABLE_STATUS_PT,
@@ -677,6 +678,9 @@ function RelatorioContas() {
   const { data: allClients = [] } = useClients()
   const [statusF, setStatusF] = useState('todos')
   const [search, setSearch] = useState('')
+  const [dateField, setDateField] = useState<ReceivableDateField>('vencimento')
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
 
   const today = new Date().toISOString().slice(0, 10)
 
@@ -689,8 +693,12 @@ function RelatorioContas() {
   const data = useMemo(() => receivables.filter(r => {
     const matchStatus = statusF === 'todos' || r.status === statusF
     const matchSearch = !search || r.clientName.toLowerCase().includes(search.toLowerCase()) || r.orderNumber.toLowerCase().includes(search.toLowerCase())
-    return matchStatus && matchSearch
-  }), [receivables, statusF, search])
+    return matchStatus && matchSearch && matchReceivablePeriod(r, dateField, dateFrom, dateTo)
+  }), [receivables, statusF, search, dateField, dateFrom, dateTo])
+  const showPeriodSummary = dateField === 'recebimento' || !!dateFrom || !!dateTo
+  const subtitle = showPeriodSummary
+    ? `${dateField === 'recebimento' ? 'Recebimentos' : 'Vencimentos'} ${periodText(dateFrom, dateTo)}`
+    : 'Parcelas e status de pagamento'
 
   const overdueTotal = data.filter(r => r.status === 'vencido').reduce((s, r) => s + r.remainingAmount, 0)
 
@@ -714,6 +722,7 @@ function RelatorioContas() {
     { header: 'Valor Abatido (R$)',  key: 'writeOffAmount',   width: 15, align: 'right',  numFmt: '"R$" #,##0.00', amber: v => Number(v) > 0 },
     { header: 'Motivo Abatimento',  key: 'writeOffReason',    width: 18 },
     { header: 'Vencimento',         key: 'dueDate',           width: 13, align: 'center', red: (_v, r) => r.status === 'vencido' },
+    { header: 'Data Recebimento',   key: 'paymentDateFmt',    width: 14, align: 'center' },
     { header: 'Dias Atraso',        key: 'daysLate',          width: 11, align: 'center', red: v => Number(v) > 0 },
     { header: 'Status',             key: 'statusPT',          width: 18 },
     { header: 'Usuário Baixa',      key: 'writeOffByName',    width: 16 },
@@ -736,6 +745,7 @@ function RelatorioContas() {
         writeOffAmount:  r.writeOffAmount,
         writeOffReason:  r.writeOffReason ?? '',
         dueDate:         fmtDate(r.dueDate),
+        paymentDateFmt:  r.paidAmount > 0 && r.paymentDate ? fmtDate(r.paymentDate.slice(0, 10)) : '',
         daysLate:        daysLate(r),
         statusPT:        statusLabel(r),
         writeOffByName:  r.writeOffByName ?? '',
@@ -783,11 +793,24 @@ function RelatorioContas() {
             {Object.entries(RECEIVABLE_STATUS_PT).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </div>
+        <ReceivablePeriodFilter
+          compact
+          receivables={receivables}
+          field={dateField}
+          onField={setDateField}
+          from={dateFrom}
+          to={dateTo}
+          onRange={(f, t) => { setDateFrom(f); setDateTo(t) }}
+        />
       </div>
 
+      {showPeriodSummary && !loading && (
+        <ReceivablePeriodSummary list={data} field={dateField} from={dateFrom} to={dateTo} />
+      )}
+
       <ExportBar count={data.length}
-        onExcel={() => exportExcel('Contas a Receber', 'Parcelas e status de pagamento', XCOLS, rows, 'contas-receber')}
-        onPDF={() => exportPDF('Contas a Receber', 'Parcelas e status de pagamento', PCOLS, pdfRows() as Record<string, unknown>[], {
+        onExcel={() => exportExcel('Contas a Receber', subtitle, XCOLS, rows, 'contas-receber')}
+        onPDF={() => exportPDF('Contas a Receber', subtitle, PCOLS, pdfRows() as Record<string, unknown>[], {
           red: r => r.status === 'vencido',
           green: r => r.status === 'pago',
         })}
@@ -798,7 +821,7 @@ function RelatorioContas() {
           <thead>
             <tr>
               <TH>Cliente</TH><TH>Pedido</TH><TH>Rep</TH><TH>Parcela</TH>
-              <TH right>Valor</TH><TH right>Abatido</TH><TH>Vencimento</TH><TH right>Dias Atraso</TH><TH>Status</TH>
+              <TH right>Valor</TH><TH right>Abatido</TH><TH>Vencimento</TH><TH>Recebido em</TH><TH right>Dias Atraso</TH><TH>Status</TH>
             </tr>
           </thead>
           <tbody>
@@ -817,6 +840,7 @@ function RelatorioContas() {
                   <TD right className={cn('font-semibold', r.status === 'vencido' && 'text-red-600')}>{fmtCurrency(r.amount)}</TD>
                   <TD right className={cn(r.hasWriteOff && 'text-amber-600 font-semibold')}>{r.hasWriteOff ? fmtCurrency(r.writeOffAmount) : '—'}</TD>
                   <TD className={cn('text-center', r.status === 'vencido' && 'text-red-600 font-semibold')}>{fmtDate(r.dueDate)}</TD>
+                  <TD className="text-center text-green-700">{r.paidAmount > 0 && r.paymentDate ? fmtDate(r.paymentDate.slice(0, 10)) : '—'}</TD>
                   <TD right className={cn(dl > 0 && 'text-red-600 font-bold')}>{dl > 0 ? `${dl}d` : '—'}</TD>
                   <TD>
                     <span className={cn('text-[10px] px-1.5 py-0.5 rounded-full font-semibold whitespace-nowrap',
