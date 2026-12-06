@@ -23,7 +23,8 @@ import type { SeamstressPaymentStatus } from '@/types'
 import { formatCurrency, formatDate, cn } from '@/utils'
 import { wholesaleCounts } from '@/services/db'
 import { saleDateOf, REVENUE_STATUSES, type OrderStatus, type Order } from '@/types'
-import { ReceivablePeriodFilter, ReceivablePeriodSummary, matchReceivablePeriod, periodText, type ReceivableDateField } from '@/components/shared/ReceivablePeriodFilter'
+import { ReceivablePeriodFilter, ReceivablePeriodSummary, matchReceivablePeriod, monthRange, periodText, type ReceivableDateField } from '@/components/shared/ReceivablePeriodFilter'
+import { ReceivedByMonth } from '@/components/shared/ReceivedByMonth'
 import {
   exportExcel, exportPDF,
   ORDER_STATUS_PT, VISIT_RESULT_PT, RECEIVABLE_STATUS_PT,
@@ -696,6 +697,17 @@ function RelatorioContas() {
     return matchStatus && matchSearch && matchReceivablePeriod(r, dateField, dateFrom, dateTo)
   }), [receivables, statusF, search, dateField, dateFrom, dateTo])
   const showPeriodSummary = dateField === 'recebimento' || !!dateFrom || !!dateTo
+  // Recebido por mês: respeita só a busca (cliente/pedido), não o período nem o status
+  const forMonthly = useMemo(() => !search ? receivables : receivables.filter(r =>
+    r.clientName.toLowerCase().includes(search.toLowerCase()) || r.orderNumber.toLowerCase().includes(search.toLowerCase())
+  ), [receivables, search])
+  const pickedMonth = dateField === 'recebimento' && dateFrom && dateTo && monthRange(dateFrom.slice(0, 7)).to === dateTo
+    && dateFrom.endsWith('-01') ? dateFrom.slice(0, 7) : undefined
+  function pickMonth(ym: string) {
+    const r = monthRange(ym)
+    setDateField('recebimento'); setDateFrom(r.from); setDateTo(r.to); setStatusF('todos')
+    setTimeout(() => document.getElementById('contas-lista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
   const subtitle = showPeriodSummary
     ? `${dateField === 'recebimento' ? 'Recebimentos' : 'Vencimentos'} ${periodText(dateFrom, dateTo)}`
     : 'Parcelas e status de pagamento'
@@ -782,7 +794,17 @@ function RelatorioContas() {
         </div>
       )}
 
-      <div className="card p-4 space-y-3">
+      {!loading && (
+        <ReceivedByMonth list={forMonthly} selected={pickedMonth} onPick={pickMonth}
+          onExcel={rows => exportExcel('Recebido por mês', search ? `Busca: ${search}` : 'Todos os clientes', [
+            { header: 'Mês', key: 'longLabel', width: 22 },
+            { header: 'Recebido (R$)', key: 'recebido', width: 16, align: 'right', numFmt: '"R$" #,##0.00' },
+            { header: 'Parcelas', key: 'parcelas', width: 10, align: 'center' },
+            { header: 'Abatido (R$)', key: 'abatido', width: 14, align: 'right', numFmt: '"R$" #,##0.00' },
+          ], rows as unknown as Record<string, unknown>[], 'recebido-por-mes')} />
+      )}
+
+      <div id="contas-lista" className="card p-4 space-y-3 scroll-mt-4">
         <div className="grid grid-cols-2 gap-2">
           <div className="relative">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
