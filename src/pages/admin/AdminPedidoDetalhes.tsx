@@ -20,6 +20,7 @@ import { formatCnpj } from '@/services/cnpj'
 import { saleDateOf } from '@/types'
 import PaymentTermsPicker from '@/components/shared/PaymentTermsPicker'
 import { normalizeTerms, termsError } from '@/utils/paymentTerms'
+import { itemsWithDiscount, orderTotals } from '@/utils/orderTotals'
 import ChecksEditor from '@/components/shared/ChecksEditor'
 import OrderFinancialPanel from '@/components/shared/OrderFinancialPanel'
 import OrderBlingPanel from '@/components/shared/OrderBlingPanel'
@@ -161,14 +162,14 @@ export default function AdminPedidoDetalhes() {
   const canRegisterDelivery = isPartialDelivery
 
   const startEdit = () => {
-    setEditItems(order.items.map(i => ({ ...i })))
+    setEditItems(itemsWithDiscount(order))
     setEditNotes(order.notes ?? '')
     setEditPayment(normalizeTerms(order.paymentTerms) ?? order.paymentTerms ?? '')
     setEditChecks(order.checks ?? [])
     setEditMode(true)
   }
 
-  const editSubtotal = editItems.reduce((s, i) => s + i.total, 0)
+  const editTotals = orderTotals(editItems, order)
 
   const updateEditQty = (idx: number, delta: number) => {
     setEditItems(prev => prev.map((item, i) => {
@@ -218,12 +219,10 @@ export default function AdminPedidoDetalhes() {
     const terms = editPayment.trim() ? normalizeTerms(editPayment) : ''
     if (terms === null) { alert(`Condição de pagamento inválida: ${termsError(editPayment)}`); return }
     setActing(true)
-    const newSubtotal = editItems.reduce((s, i) => s + i.total, 0)
     const isCheque = order.paymentMethod === 'Cheque'
     await updateOrderAdmin(order.id, {
       items: editItems,
-      subtotal: newSubtotal,
-      total: newSubtotal,
+      ...orderTotals(editItems, order),
       notes: editNotes || undefined,
       paymentTerms: terms || undefined,
       ...(isCheque ? { checks: editChecks } : {}),
@@ -1128,17 +1127,18 @@ export default function AdminPedidoDetalhes() {
         return { ...item, adminAdjustments: [...(item.adminAdjustments ?? []), newAdj] }
       })
 
-      const newTotal = recalcFinancial
-        ? updatedItems.reduce((sum, item) => {
+      const newTotals = recalcFinancial
+        ? orderTotals(itemsWithDiscount({ ...order, items: updatedItems }).map(item => {
             const adjQty = (item.adminAdjustments ?? []).reduce((s, a) => s + a.qty, 0)
             const sepQty = Math.max(0, item.quantity - adjQty)
-            return sum + sepQty * item.price * (1 - item.discount / 100)
-          }, 0)
+            return { ...item, quantity: sepQty, total: sepQty * item.price * (1 - item.discount / 100) }
+          }), order)
         : undefined
+      const newTotal = newTotals?.total
 
       await updateOrderAdmin(order.id, {
         items: updatedItems,
-        ...(newTotal !== undefined && { subtotal: newTotal, total: newTotal }),
+        ...newTotals,
       })
 
       // Audit — one entry per adjusted item
@@ -1161,7 +1161,7 @@ export default function AdminPedidoDetalhes() {
         if (existing.length > 0) {
           await deleteOrderReceivables(order.id)
           const { generateReceivables } = await import('@/services/db')
-          await generateReceivables({ ...order, items: updatedItems, total: newTotal, subtotal: newTotal })
+          await generateReceivables({ ...order, items: updatedItems, ...newTotals, total: newTotal })
         }
         await logAudit({
           userId: user.id, userName: user.name, userRole: user.role,
@@ -1234,7 +1234,7 @@ export default function AdminPedidoDetalhes() {
   }
 
   const items = editMode ? editItems : order.items
-  const subtotal = editMode ? editSubtotal : order.subtotal
+  const totals = editMode ? editTotals : order
 
   const filteredAddProducts = addProductSearch.trim().length >= 1
     ? allProducts
@@ -1708,24 +1708,24 @@ export default function AdminPedidoDetalhes() {
         {/* Totals */}
         <div className="card p-4 space-y-2">
           <div className="flex justify-between text-sm text-slate-500">
-            <span>Subtotal</span><span>{formatCurrency(subtotal)}</span>
+            <span>Subtotal</span><span>{formatCurrency(totals.subtotal)}</span>
           </div>
-          {order.discount > 0 && (
+          {totals.discount > 0 && (
             <div className="flex justify-between text-sm text-green-600">
               <span className="flex items-center gap-1.5">
                 Desconto
-                {order.discountType === 'percent' && order.discountValue
-                  ? <span className="text-xs bg-green-100 text-green-700 font-bold px-1.5 py-0.5 rounded-full">{order.discountValue}%</span>
-                  : order.discountType === 'fixed'
+                {totals.discountType === 'percent' && totals.discountValue
+                  ? <span className="text-xs bg-green-100 text-green-700 font-bold px-1.5 py-0.5 rounded-full">{totals.discountValue}%</span>
+                  : totals.discountType === 'fixed'
                     ? <span className="text-xs bg-green-100 text-green-700 font-bold px-1.5 py-0.5 rounded-full">R$ fixo</span>
                     : null
                 }
               </span>
-              <span>−{formatCurrency(order.discount)}</span>
+              <span>−{formatCurrency(totals.discount)}</span>
             </div>
           )}
           <div className="flex justify-between text-base font-bold text-slate-900 pt-2 border-t border-slate-100">
-            <span>Total</span><span>{formatCurrency(editMode ? editSubtotal : order.total)}</span>
+            <span>Total</span><span>{formatCurrency(totals.total)}</span>
           </div>
         </div>
 
