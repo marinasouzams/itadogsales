@@ -65,6 +65,19 @@ function cartKey(productId: string) {
   return productId
 }
 
+/** Acrescenta "Outro" no fim da lista de cores, para pedir uma cor que não está
+ *  cadastrada. O id é fixo por atributo para a quantidade reabrir na edição. */
+function withOtherColor(a: ProductAttributeAssignment): ProductAttributeAssignment {
+  const isColor = ['cor', 'cores'].includes((a.attributeName ?? '').trim().toLowerCase())
+  if (!isColor || a.values.some(v => /^outr[oa]s?$/i.test(v.name.trim()))) return a
+  return {
+    ...a,
+    values: [...a.values, {
+      id: `outro-${a.attributeId}`, attributeId: a.attributeId, name: 'Outro', active: true, createdAt: '',
+    }],
+  }
+}
+
 /** Normaliza texto para busca de produto: minúsculas, sem acentos e tratando a
  *  letra "O" como zero. Os códigos ITADOG usam a letra O (ex.: O84), mas os
  *  representantes costumam digitar 0 (084) — assim ambos encontram o produto. */
@@ -288,7 +301,7 @@ export default function NovoPedido() {
     try {
       const { getProductAttributeAssignments } = await import('@/services/db')
       const assignments = await getProductAttributeAssignments(product.id)
-      const validAssignments = (assignments ?? []).filter(a => a && (a.values ?? []).length > 0)
+      const validAssignments = (assignments ?? []).filter(a => a && (a.values ?? []).length > 0).map(withOtherColor)
       if (validAssignments.length === 0) {
         // Produto sem variantes → incremento direto
         setQty(product, (getQty(product.id) || 0) + 1)
