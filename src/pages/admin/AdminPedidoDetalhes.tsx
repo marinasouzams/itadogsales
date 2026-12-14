@@ -20,6 +20,7 @@ import { formatCnpj } from '@/services/cnpj'
 import { saleDateOf } from '@/types'
 import PaymentTermsPicker from '@/components/shared/PaymentTermsPicker'
 import { normalizeTerms, termsError } from '@/utils/paymentTerms'
+import { drawSeparationNotes } from '@/utils/separationNotes'
 import { itemsWithDiscount, orderTotals } from '@/utils/orderTotals'
 import ChecksEditor from '@/components/shared/ChecksEditor'
 import OrderFinancialPanel from '@/components/shared/OrderFinancialPanel'
@@ -731,22 +732,8 @@ export default function AdminPedidoDetalhes() {
 
     // ── OBSERVAÇÕES DO PEDIDO (só ocupa espaço quando existirem) ───
     let headerEndY = rowsEndY + 2
-    if (order.notes) {
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(7)
-      doc.setTextColor(30, 80, 200)
-      doc.text('OBSERVAÇÕES DO PEDIDO', ML, rowsEndY + 4)
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(7.5)
-      doc.setTextColor(40)
-      const obsLines = doc.splitTextToSize(order.notes, TABLE_R - ML)
-      doc.text(obsLines, ML, rowsEndY + 7.5)
-      doc.setTextColor(20)
-      const obsBlockEndY = rowsEndY + 7.5 + obsLines.length * 3.6
-      doc.setDrawColor(200, 210, 240)
-      doc.setLineWidth(0.4)
-      doc.line(ML, obsBlockEndY + 1.5, TABLE_R, obsBlockEndY + 1.5)
-      headerEndY = obsBlockEndY + 3.5
+    if (order.notes?.trim()) {
+      headerEndY = drawSeparationNotes(doc, order.notes, ML, rowsEndY + 2.5, TABLE_R - ML) + 3
     }
 
     y = headerEndY
