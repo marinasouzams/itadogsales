@@ -2033,3 +2033,73 @@ export async function sendTestPush(): Promise<{ sent: number; devices: number; f
   if (!res.ok) throw new Error(body?.error ?? 'Não foi possível enviar o teste.')
   return body
 }
+
+// ── Contas a Pagar ────────────────────────────────────────────────────────────
+// Bling (a partir de 11/2026) + histórico da planilha (antes disso). Só leitura.
+
+export type PayableGroup = 'itadog' | 'familia' | 'planeta' | 'transf'
+export interface Payable {
+  key: string
+  source: 'bling' | 'historico'
+  date: string                 // vencimento (YYYY-MM-DD)
+  supplier: string
+  category: string
+  group: PayableGroup
+  amount: number
+  balance: number              // em aberto (0 se paga)
+  situacao: number | null      // Bling: 1 aberto, 2 pago, 3 parcial
+  notes: string | null
+  costType: string | null      // histórico: Fixo / Variável / Eventual
+}
+
+async function selectAllPages(table: string, columns: string): Promise<Record<string, unknown>[]> {
+  const out: Record<string, unknown>[] = []
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db().from(table).select(columns).order('due_date').range(from, from + 999)
+    if (error) throw new Error(error.message)
+    const page = (data ?? []) as unknown as Record<string, unknown>[]
+    out.push(...page)
+    if (page.length < 1000) return out
+  }
+}
+
+export async function getPayables(): Promise<{ rows: Payable[]; lastSync: string | null }> {
+  const [bling, hist] = await Promise.all([
+    selectAllPages('payables', 'bling_id,due_date,supplier_name,category_name,group_key,amount,balance,situacao,notes,synced_at'),
+    selectAllPages('payables_history', 'id,due_date,supplier_name,original_text,category_name,cost_type,group_key,amount'),
+  ])
+  let lastSync: string | null = null
+  const rows: Payable[] = []
+  for (const r of bling) {
+    const sit = Number(r.situacao)
+    if (sit === 4 || sit === 5) continue // devolvida / cancelada
+    if (!lastSync || String(r.synced_at) > lastSync) lastSync = String(r.synced_at)
+    rows.push({
+      key: `b${r.bling_id}`, source: 'bling', date: String(r.due_date),
+      supplier: (r.supplier_name as string) || 'Sem fornecedor', category: (r.category_name as string) || 'Sem categoria',
+      group: r.group_key as PayableGroup, amount: num(r.amount), balance: sit === 2 ? 0 : num(r.balance) || num(r.amount),
+      situacao: sit, notes: (r.notes as string) ?? null, costType: null,
+    })
+  }
+  for (const r of hist) {
+    rows.push({
+      key: `h${r.id}`, source: 'historico', date: String(r.due_date),
+      supplier: String(r.supplier_name), category: String(r.category_name),
+      group: r.group_key as PayableGroup, amount: num(r.amount), balance: 0,
+      situacao: null, notes: (r.original_text as string) ?? null, costType: (r.cost_type as string) ?? null,
+    })
+  }
+  return { rows, lastSync }
+}
+
+export async function syncPayablesNow(): Promise<{ novas: number; atualizadas: number; removidas: number; pendentes: number; erros: number }> {
+  const { data: { session } } = await db().auth.getSession()
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/bling-payables`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` },
+    body: JSON.stringify({}),
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(body?.error ?? 'Não foi possível atualizar as contas a pagar agora.')
+  return body
+}

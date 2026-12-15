@@ -40,6 +40,7 @@ import ProspectDetalhes from '@/pages/admin/ProspectDetalhes'
 import AdminProdutos from '@/pages/admin/Produtos'
 import Aniversariantes from '@/pages/rep/Aniversariantes'
 import AdminAniversariantes from '@/pages/admin/AdminAniversariantes'
+import AdminContasPagar from '@/pages/admin/AdminContasPagar'
 import AdminFinanceiro from '@/pages/admin/AdminFinanceiro'
 import AdminTarefas from '@/pages/admin/AdminTarefas'
 import RepTarefas from '@/pages/rep/Tarefas'
@@ -107,6 +108,7 @@ export default function App() {
               <Route path="/admin/produtos" element={<AdminProdutos />} />
               <Route path="/admin/aniversariantes" element={<AdminAniversariantes />} />
               <Route path="/admin/financeiro" element={<AdminFinanceiro />} />
+              <Route path="/admin/contas-a-pagar" element={<AdminContasPagar />} />
               <Route path="/admin/tarefas" element={<AdminTarefas />} />
               {/* Produção — abas de nível superior compartilham um layout
                   persistente (ProducaoLayout) para não perder a posição de
