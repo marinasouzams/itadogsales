@@ -26,7 +26,7 @@ const TOL = 0.05
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
 const brl = (n: number) => n.toFixed(2).replace('.', ',')
 
-export async function pushPayments(sb: SB, opts: { onlyIds?: string[] } = {}) {
+export async function pushPayments(sb: SB, opts: { onlyIds?: string[]; retryNow?: boolean } = {}) {
   const stats = { baixas_bling: 0, ja_recebidas: 0, erros_baixa: 0 }
 
   let q = sb.from('financial_receivables')
@@ -43,7 +43,7 @@ export async function pushPayments(sb: SB, opts: { onlyIds?: string[] } = {}) {
     .eq('entity', 'financeiro').eq('action', 'baixa_bling').eq('level', 'error')
     .gte('created_at', new Date(Date.now() - RETRY_MS).toISOString())
     .in('local_id', recs.map(r => r.id))
-  const skip = new Set((recentErrors ?? []).map(e => e.local_id))
+  const skip = new Set(opts.retryNow ? [] : (recentErrors ?? []).map(e => e.local_id))
 
   const { data: settings } = await sb.from('bling_settings').select('payment_methods').limit(1).maybeSingle()
   const paymentMap = (settings?.payment_methods ?? {}) as Record<string, number>
@@ -84,9 +84,9 @@ export async function pushPayments(sb: SB, opts: { onlyIds?: string[] } = {}) {
 
       if (rec.status === 'pago') {
         if (dinheiroAgora > saldo + TOL) {
-          // Pago a mais (juros / multa)
-          body.valorRecebido = saldo
+          // Pago a mais (juros / multa). No Bling, valorRecebido é o total que entrou (saldo + juros)
           body.juros = round2(dinheiroAgora - saldo)
+          body.valorRecebido = round2(saldo + body.juros)
         } else if (dinheiroAgora < saldo - TOL && rec.has_write_off) {
           // Baixa com abatimento no Itadog: recebe o que entrou e dá desconto no resto
           body.valorRecebido = Math.max(dinheiroAgora, 0)
@@ -120,7 +120,7 @@ export async function pushPayments(sb: SB, opts: { onlyIds?: string[] } = {}) {
         bling_situacao: CONTA_SITUACAO[sitDepois] ?? String(sitDepois), bling_synced_at: new Date().toISOString(),
       }).eq('id', rec.id)
       stats.baixas_bling++
-      const total = round2(Number(body.valorRecebido ?? 0) + Number(body.juros ?? 0))
+      const total = round2(Number(body.valorRecebido ?? 0))
       await logSync(sb, {
         level: rec.status === 'pago' && sitDepois !== 2 && sitDepois !== 7 ? 'warn' : 'info',
         entity: 'financeiro', action: 'baixa_bling',
