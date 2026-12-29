@@ -99,8 +99,18 @@ export default function GeradorCatalogo() {
   }
   const share = async () => {
     if (!result) return
+    setNotice('')
     // Tempo com a tela aberta sem sair dela: não manda preço velho
     if (Date.now() - loadedAt.current > STALE_MS) { load(); setNotice('Os preços foram conferidos de novo. Toque em enviar outra vez quando o PDF ficar pronto.'); return }
+    // No computador nenhum site consegue anexar arquivo no WhatsApp: baixa o PDF e abre o WhatsApp Web
+    if (!window.matchMedia('(pointer: coarse)').matches) {
+      download()
+      const opened = window.open('https://web.whatsapp.com/', '_blank')
+      setNotice(opened
+        ? 'O PDF foi baixado e o WhatsApp Web abriu em outra aba. Escolha a conversa e arraste o PDF para ela.'
+        : 'O PDF foi baixado, mas o navegador bloqueou a nova aba. Abra o WhatsApp Web e arraste o PDF para a conversa.')
+      return
+    }
     const file = new File([result.blob], fileName(), { type: 'application/pdf' })
     if (navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file] }) }
