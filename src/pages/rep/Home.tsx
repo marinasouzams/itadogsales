@@ -1,14 +1,15 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   Users, ShoppingCart, AlertTriangle,
   ChevronRight, Clock, Package, Truck, CheckCircle2,
-  TrendingUp, Filter, Target, CalendarClock, MapPinned, BookOpen,
+  TrendingUp, Filter, Target, CalendarClock, MapPinned, BookOpen, Compass,
 } from 'lucide-react'
 import RepLayout from '@/layouts/RepLayout'
 import { useAuth } from '@/contexts/AuthContext'
 import { useClients, useOrders, useProspects, useCompanySettings } from '@/hooks/useData'
+import { temAreaDoRepresentante } from '@/services/central'
 import { formatCurrency, daysSince, calcPercentage } from '@/utils'
 import type { Order } from '@/types'
 import { REVENUE_STATUSES, saleDateOf } from '@/types'
@@ -66,6 +67,8 @@ export default function RepHome() {
   const { data: orders = [] } = useOrders(repId)
   const { data: prospects = [] } = useProspects()
   const { data: settings } = useCompanySettings()
+  const [temArea, setTemArea] = useState(false)
+  useEffect(() => { if (repId) temAreaDoRepresentante(repId).then(setTemArea).catch(() => {}) }, [repId])
 
   const [period, setPeriod] = useState<Period>('mes_atual')
   const [customFrom, setCustomFrom] = useState('')
@@ -248,6 +251,17 @@ export default function RepHome() {
         {/* Quick Actions */}
         <div>
           <p className="section-title">Ações Rápidas</p>
+          {temArea && (
+            <button onClick={() => navigate('/rep/area')}
+              className="w-full mb-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white p-4 flex items-center gap-3 text-left transition-all active:scale-95">
+              <span className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center flex-shrink-0"><Compass className="w-5 h-5" /></span>
+              <span className="flex-1">
+                <span className="block font-semibold text-sm">Minha área</span>
+                <span className="block text-xs text-white/80">Ganhos, metas, lojas, regras e treinamento</span>
+              </span>
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          )}
           <button onClick={() => navigate('/rep/catalogo')}
             className="w-full mb-3 rounded-2xl bg-primary-600 hover:bg-primary-700 text-white p-4 flex items-center gap-3 text-left transition-all active:scale-95">
             <span className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center flex-shrink-0"><BookOpen className="w-5 h-5" /></span>

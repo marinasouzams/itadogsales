@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Users, UserCheck, ShoppingCart, MapPin,
   Target, BarChart3, Shield, RefreshCw, Settings, LogOut,
   Menu, X, ChevronDown, Wifi, WifiOff, Package, DollarSign, CheckSquare,
-  Scissors, Warehouse, ShoppingBag, LayoutGrid, ClipboardList, Truck, Banknote, Bell, FileBarChart, GitMerge, Receipt,
+  Scissors, Warehouse, ShoppingBag, LayoutGrid, ClipboardList, Truck, Banknote, Bell, FileBarChart, GitMerge, Receipt, Compass,
 } from 'lucide-react'
 import NotificationPanel from '@/components/shared/NotificationPanel'
 import { useAuth } from '@/contexts/AuthContext'
@@ -22,6 +22,7 @@ export const NAV_GROUPS = [
     label: 'Operacional',
     items: [
       { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+      { to: '/admin/central', label: 'Central Itadog', icon: Compass },
       { to: '/admin/representantes', label: 'Representantes', icon: UserCheck },
       { to: '/admin/clientes', label: 'Clientes', icon: Users },
       { to: '/admin/pedidos', label: 'Pedidos', icon: ShoppingCart },

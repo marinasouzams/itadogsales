@@ -56,6 +56,9 @@ import PagamentosProducao from '@/pages/producao/PagamentosProducao'
 import SolicitacoesProducao from '@/pages/producao/SolicitacoesProducao'
 import RelatoriosProducao from '@/pages/producao/RelatoriosProducao'
 import FluxosProducao from '@/pages/producao/FluxosProducao'
+import AdminCentral from '@/pages/central/AdminCentral'
+import CentralArquivos from '@/pages/central/CentralArquivos'
+import RepArea from '@/pages/central/RepArea'
 import ProducaoLayout from '@/layouts/ProducaoLayout'
 
 export default function App() {
@@ -88,6 +91,7 @@ export default function App() {
               <Route path="/rep/produtos" element={<RepProdutos />} />
               <Route path="/rep/aniversariantes" element={<Aniversariantes />} />
               <Route path="/rep/tarefas" element={<RepTarefas />} />
+              <Route path="/rep/area" element={<RepArea />} />
             </Route>
 
             {/* Admin routes */}
@@ -116,6 +120,9 @@ export default function App() {
               <Route path="/admin/financeiro" element={<AdminFinanceiro />} />
               <Route path="/admin/contas-a-pagar" element={<AdminContasPagar />} />
               <Route path="/admin/tarefas" element={<AdminTarefas />} />
+              <Route path="/admin/central" element={<AdminCentral />} />
+              <Route path="/admin/central/arquivos" element={<CentralArquivos />} />
+              <Route path="/admin/central/:pagina" element={<AdminCentral />} />
               {/* Produção — abas de nível superior compartilham um layout
                   persistente (ProducaoLayout) para não perder a posição de
                   scroll ao trocar de aba. Páginas de detalhe (:id) ficam de

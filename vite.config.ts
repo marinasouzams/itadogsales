@@ -60,7 +60,8 @@ export default defineConfig({
         navigateFallbackDenylist: [],
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
+            // Páginas internas da Central (admin) não ficam guardadas no aparelho
+            urlPattern: /^https:\/\/.*\.supabase\.co\/(?!storage\/v1\/.*central\/admin\/|rest\/v1\/central_).*/i,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'supabase-cache',
