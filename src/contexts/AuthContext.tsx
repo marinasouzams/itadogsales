@@ -53,7 +53,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session?.user) {
         const { data: p } = await supabase!.from('profiles').select('*').eq('id', session.user.id).single()
-        if (p) persist(profileToUser(p as Record<string, unknown>))
+        // Acesso desativado pelo admin: encerra a sessão deste aparelho
+        if (p && p.active === false) { await supabase!.auth.signOut({ scope: 'local' }); persist(null) }
+        else if (p) persist(profileToUser(p as Record<string, unknown>))
       } else {
         // Sem sessão no Supabase (encerrada em outro aparelho ou expirada): o usuário guardado no
         // navegador não vale mais. Sem isso o app abre "logado", mas com tudo zerado.
@@ -65,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: listener } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_IN' && session?.user) {
         const { data: p } = await supabase!.from('profiles').select('*').eq('id', session.user.id).single()
-        if (p) {
+        if (p && p.active !== false) {
           const appUser = profileToUser(p as Record<string, unknown>)
           persist(appUser)
           logAudit({
@@ -98,6 +100,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     if (data.user) {
       const { data: p } = await supabase.from('profiles').select('*').eq('id', data.user.id).single()
+      if (p && p.active === false) {
+        await supabase.auth.signOut({ scope: 'local' })
+        return { success: false, error: 'Seu acesso está desativado. Fale com o administrador.' }
+      }
       if (p) { persist(profileToUser(p as Record<string, unknown>)); return { success: true } }
     }
     return { success: false, error: 'Entrou, mas não foi possível carregar o perfil. Tente de novo.' }
