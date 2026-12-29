@@ -6,6 +6,7 @@ import AbasProdutos from '@/components/shared/AbasProdutos'
 import { useAllProducts, useProductCategories, useProductSubcategories, useProductAttributes, useProductAttributeValues, useProductAttributeAssignments } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
 import { createProduct, updateProduct, toggleProductActive, setProductCategory, saveProductAttributeAssignment, deleteProductAttributeAssignment, logAudit } from '@/services/db'
+import { uploadCatalogPhoto } from '@/services/catalogo'
 import { LoadingSpinner, EmptyState } from '@/components/shared/LoadingState'
 import { formatCurrency, cn } from '@/utils'
 import type { Product } from '@/types'
@@ -33,6 +34,7 @@ export default function AdminProdutos() {
   const [form, setForm]                   = useState(EMPTY_FORM)
   const [saving, setSaving]               = useState(false)
   const [formError, setFormError]         = useState('')
+  const [uploading, setUploading]         = useState(false)
 
   // Modal de categoria rápida
   const [showCatModal, setShowCatModal]       = useState(false)
@@ -98,6 +100,15 @@ export default function AdminProdutos() {
     if (!form.name.trim()) return 'Nome é obrigatório'
     if (!form.price || Number(form.price) <= 0) return 'Preço deve ser maior que zero'
     return ''
+  }
+
+  const handlePhoto = async (file: File) => {
+    setUploading(true); setFormError('')
+    try {
+      const url = await uploadCatalogPhoto(file)
+      setForm(p => ({ ...p, image_url: url }))
+    } catch (e) { setFormError(e instanceof Error ? e.message : 'Não foi possível enviar a foto.') }
+    finally { setUploading(false) }
   }
 
   const handleSave = async () => {
@@ -253,7 +264,12 @@ export default function AdminProdutos() {
                       initial={{ opacity: 0 }} animate={{ opacity: p.active === false ? 0.5 : 1 }} transition={{ delay: i * 0.01 }}>
                       <td className="px-4 py-3 font-mono text-xs text-slate-500">{p.code}</td>
                       <td className="px-4 py-3 font-medium text-slate-900 max-w-xs">
-                        <span className="truncate block">{p.name}</span>
+                        <span className="flex items-center gap-3">
+                          <span className="w-10 h-10 rounded-lg border border-slate-100 bg-white flex items-center justify-center overflow-hidden flex-shrink-0">
+                            {p.image ? <img src={p.image} alt="" loading="lazy" className="w-full h-full object-contain" /> : <Package className="w-4 h-4 text-slate-300" />}
+                          </span>
+                          <span className="truncate">{p.name}</span>
+                        </span>
                         {p.productType === 'kit_promocional' && (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded-full mt-0.5">
                             <Gift className="w-2.5 h-2.5" />
@@ -341,8 +357,20 @@ export default function AdminProdutos() {
                       <input value={form.stock} onChange={e => setForm(p => ({ ...p, stock: e.target.value }))} placeholder="0" type="number" min="0" className="input" />
                     </div>
                     <div className="col-span-2">
-                      <label className="text-xs font-semibold text-slate-500 block mb-1">URL da Imagem</label>
-                      <input value={form.image_url} onChange={e => setForm(p => ({ ...p, image_url: e.target.value }))} placeholder="https://..." className="input" />
+                      <span className="text-xs font-semibold text-slate-500 block mb-1">Foto</span>
+                      <div className="flex items-center gap-3">
+                        <span className="w-24 h-24 rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden flex-shrink-0">
+                          {form.image_url ? <img src={form.image_url} alt="Foto do produto" className="w-full h-full object-contain" /> : <Package className="w-8 h-8 text-slate-300" />}
+                        </span>
+                        <div className="flex flex-col items-start gap-1">
+                          <label className={cn('btn-secondary px-4 py-2 cursor-pointer focus-within:ring-2 focus-within:ring-primary-300', uploading && 'opacity-50 pointer-events-none')}>
+                            {uploading ? 'Enviando...' : form.image_url ? 'Trocar foto' : 'Enviar foto'}
+                            <input type="file" accept="image/*" className="sr-only" disabled={uploading}
+                              onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) handlePhoto(f) }} />
+                          </label>
+                          {form.image_url && <button type="button" onClick={() => setForm(p => ({ ...p, image_url: '' }))} className="text-xs font-semibold text-slate-500 px-2 py-1.5 hover:text-red-600">Tirar foto</button>}
+                        </div>
+                      </div>
                     </div>
                   </div>
 
@@ -385,7 +413,7 @@ export default function AdminProdutos() {
                     )}
                   </div>
 
-                  <button onClick={handleSave} disabled={saving} className="w-full btn-primary flex items-center justify-center gap-2 disabled:opacity-40">
+                  <button onClick={handleSave} disabled={saving || uploading} className="w-full btn-primary flex items-center justify-center gap-2 disabled:opacity-40">
                     <Check className="w-4 h-4" /> {saving ? 'Salvando...' : editingProduct ? 'Salvar Alterações' : 'Criar Produto'}
                   </button>
                 </div>

@@ -1110,7 +1110,7 @@ export default function NovoPedido() {
                         <div className={cn('w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0',
                           qty > 0 ? 'bg-primary-100' : 'bg-slate-100')}>
                           {product.image
-                            ? <img src={product.image} alt="" className="w-10 h-10 object-contain rounded-lg" />
+                            ? <img src={product.image} alt="" loading="lazy" className="w-10 h-10 object-contain rounded-lg" />
                             : <Package className={cn('w-6 h-6', qty > 0 ? 'text-primary-500' : 'text-slate-300')} />}
                         </div>
                         <div className="flex-1 min-w-0">

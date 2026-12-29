@@ -187,6 +187,7 @@ function parseProduct(r: Record<string, unknown>): Product {
   const p = mapRow<Product>(r)
   return {
     ...p,
+    image: (r.image_url as string | null) ?? undefined,
     price: typeof p.price === 'string' ? parseFloat(p.price) || 0 : (p.price ?? 0),
     stock: typeof p.stock === 'string' ? parseInt(p.stock, 10) || 0  : (p.stock ?? 0),
   }
@@ -199,15 +200,23 @@ export async function getProducts(activeOnly = true): Promise<Product[]> {
   return (data ?? []).map(r => parseProduct(r as Record<string, unknown>))
 }
 
+/** No banco a foto fica em image_url */
+function productRow(p: Partial<Product>): Record<string, unknown> {
+  const { image, ...rest } = p
+  const row = toSnake(rest as Record<string, unknown>)
+  if ('image' in p) row.image_url = image || null
+  return row
+}
+
 export async function createProduct(product: Omit<Product, 'id'>): Promise<Product | null> {
-  const row = toSnake(product as unknown as Record<string, unknown>)
-  const { data } = await db().from('products').insert(row).select().single()
+  const { data, error } = await db().from('products').insert(productRow(product)).select().single()
+  if (error) throw error
   return data ? parseProduct(data as Record<string, unknown>) : null
 }
 
 export async function updateProduct(id: string, updates: Partial<Product>): Promise<void> {
-  const row = toSnake(updates as Record<string, unknown>)
-  await db().from('products').update(row).eq('id', id)
+  const { data, error } = await db().from('products').update(productRow(updates)).eq('id', id).select('id')
+  if (error || !data?.length) throw error ?? new Error('Produto não foi alterado')
 }
 
 // ═══════════════════════════════════════════════════════════
