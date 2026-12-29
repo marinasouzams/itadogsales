@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Search, Plus, Package, Edit2, ToggleLeft, ToggleRight, X, Check, AlertCircle, Tag, Sliders, Gift } from 'lucide-react'
 import AdminLayout from '@/layouts/AdminLayout'
+import AbasProdutos from '@/components/shared/AbasProdutos'
 import { useAllProducts, useProductCategories, useProductSubcategories, useProductAttributes, useProductAttributeValues, useProductAttributeAssignments } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
 import { createProduct, updateProduct, toggleProductActive, setProductCategory, saveProductAttributeAssignment, deleteProductAttributeAssignment, logAudit } from '@/services/db'
@@ -183,6 +184,7 @@ export default function AdminProdutos() {
   return (
     <AdminLayout title="Produtos">
       <div className="p-6 space-y-5 max-w-6xl mx-auto">
+        <AbasProdutos />
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>

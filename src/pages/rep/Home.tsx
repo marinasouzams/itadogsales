@@ -4,7 +4,7 @@ import { motion } from 'framer-motion'
 import {
   Users, ShoppingCart, AlertTriangle,
   ChevronRight, Clock, Package, Truck, CheckCircle2,
-  TrendingUp, Filter, Target, CalendarClock, MapPinned,
+  TrendingUp, Filter, Target, CalendarClock, MapPinned, BookOpen,
 } from 'lucide-react'
 import RepLayout from '@/layouts/RepLayout'
 import { useAuth } from '@/contexts/AuthContext'
@@ -248,6 +248,15 @@ export default function RepHome() {
         {/* Quick Actions */}
         <div>
           <p className="section-title">Ações Rápidas</p>
+          <button onClick={() => navigate('/rep/catalogo')}
+            className="w-full mb-3 rounded-2xl bg-primary-600 hover:bg-primary-700 text-white p-4 flex items-center gap-3 text-left transition-all active:scale-95">
+            <span className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center flex-shrink-0"><BookOpen className="w-5 h-5" /></span>
+            <span className="flex-1">
+              <span className="block font-semibold text-sm">Catálogo e tabela de valores</span>
+              <span className="block text-xs text-white/80">Gerar e enviar ao cliente</span>
+            </span>
+            <ChevronRight className="w-5 h-5" />
+          </button>
           <div className="grid grid-cols-2 gap-3">
             {[
               { label: 'Clientes', sub: 'Ver todos', icon: Users, bg: 'bg-slate-700', path: '/rep/clientes', border: 'hover:border-blue-200 hover:bg-blue-50' },

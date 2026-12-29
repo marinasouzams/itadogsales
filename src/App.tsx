@@ -18,6 +18,7 @@ import NovoPedido from '@/pages/rep/NovoPedido'
 import PedidoDetalhes from '@/pages/rep/PedidoDetalhes'
 import RepComissao from '@/pages/rep/Comissao'
 import RepPerfil from '@/pages/rep/Perfil'
+import RepCatalogo from '@/pages/rep/Catalogo'
 
 import AdminDashboard from '@/pages/admin/Dashboard'
 import AdminRepresentantes from '@/pages/admin/Representantes'
@@ -38,6 +39,7 @@ import AdminConfiguracoes from '@/pages/admin/Configuracoes'
 import AdminCRM from '@/pages/admin/AdminCRM'
 import ProspectDetalhes from '@/pages/admin/ProspectDetalhes'
 import AdminProdutos from '@/pages/admin/Produtos'
+import AdminCatalogo from '@/pages/admin/AdminCatalogo'
 import Aniversariantes from '@/pages/rep/Aniversariantes'
 import AdminAniversariantes from '@/pages/admin/AdminAniversariantes'
 import AdminContasPagar from '@/pages/admin/AdminContasPagar'
@@ -81,6 +83,7 @@ export default function App() {
               <Route path="/rep/pedidos/:id" element={<PedidoDetalhes />} />
               <Route path="/rep/comissao" element={<RepComissao />} />
               <Route path="/rep/perfil" element={<RepPerfil />} />
+              <Route path="/rep/catalogo" element={<RepCatalogo />} />
               <Route path="/rep/aniversariantes" element={<Aniversariantes />} />
               <Route path="/rep/tarefas" element={<RepTarefas />} />
             </Route>
@@ -106,6 +109,7 @@ export default function App() {
               <Route path="/admin/crm" element={<AdminCRM />} />
               <Route path="/admin/crm/:id" element={<ProspectDetalhes />} />
               <Route path="/admin/produtos" element={<AdminProdutos />} />
+              <Route path="/admin/produtos/catalogo" element={<AdminCatalogo />} />
               <Route path="/admin/aniversariantes" element={<AdminAniversariantes />} />
               <Route path="/admin/financeiro" element={<AdminFinanceiro />} />
               <Route path="/admin/contas-a-pagar" element={<AdminContasPagar />} />
