@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Home, MapPin, Users, ClipboardList, Target, User, Gift, CheckSquare,
+  Home, MapPin, Users, ClipboardList, Target, User, Gift, CheckSquare, Package,
   Wifi, WifiOff, RefreshCw, ChevronDown,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
@@ -14,8 +14,9 @@ const NAV_ITEMS = [
   { to: '/rep/rota', label: 'Rota', icon: MapPin },
   { to: '/rep/clientes', label: 'Clientes', icon: Users },
   { to: '/rep/pedidos', label: 'Pedidos', icon: ClipboardList },
+  { to: '/rep/produtos', label: 'Produtos', icon: Package },
   { to: '/rep/crm', label: 'CRM', icon: Target },
-  { to: '/rep/aniversariantes', label: 'Aniversários', icon: Gift },
+  { to: '/rep/aniversariantes', label: 'Aniver.', icon: Gift },
   { to: '/rep/tarefas', label: 'Tarefas', icon: CheckSquare },
   { to: '/rep/perfil', label: 'Perfil', icon: User },
 ]
@@ -112,7 +113,7 @@ export default function RepLayout({ children, title, showBack, hideNav }: RepLay
 
       {/* Bottom Navigation */}
       {!hideNav && <nav className="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-100 bottom-nav-safe">
-        <div className="flex items-center justify-around px-2 py-2">
+        <div className="flex items-center justify-around px-1 sm:px-2 py-2">
           {NAV_ITEMS.map(item => (
             <NavLink
               key={item.to}
@@ -120,7 +121,7 @@ export default function RepLayout({ children, title, showBack, hideNav }: RepLay
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  'flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all duration-200 min-w-0',
+                  'flex flex-col items-center gap-0.5 px-0 sm:px-3 py-1.5 rounded-xl transition-all duration-200 min-w-0',
                   isActive
                     ? 'text-primary-600'
                     : 'text-slate-400 hover:text-slate-600',

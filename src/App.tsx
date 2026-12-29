@@ -19,6 +19,7 @@ import PedidoDetalhes from '@/pages/rep/PedidoDetalhes'
 import RepComissao from '@/pages/rep/Comissao'
 import RepPerfil from '@/pages/rep/Perfil'
 import RepCatalogo from '@/pages/rep/Catalogo'
+import RepProdutos from '@/pages/rep/Produtos'
 
 import AdminDashboard from '@/pages/admin/Dashboard'
 import AdminRepresentantes from '@/pages/admin/Representantes'
@@ -84,6 +85,7 @@ export default function App() {
               <Route path="/rep/comissao" element={<RepComissao />} />
               <Route path="/rep/perfil" element={<RepPerfil />} />
               <Route path="/rep/catalogo" element={<RepCatalogo />} />
+              <Route path="/rep/produtos" element={<RepProdutos />} />
               <Route path="/rep/aniversariantes" element={<Aniversariantes />} />
               <Route path="/rep/tarefas" element={<RepTarefas />} />
             </Route>
