@@ -69,7 +69,9 @@ export async function getUserById(id: string): Promise<User | null> {
 
 export async function updateProfile(id: string, updates: Partial<User>): Promise<void> {
   const row = toSnake(updates as Record<string, unknown>)
-  await db().from('profiles').update(row).eq('id', id)
+  // Sem permissão o banco não devolve erro, só não altera nada: por isso confere se voltou a linha
+  const { data, error } = await db().from('profiles').update(row).eq('id', id).select('id')
+  if (error || !data?.length) throw new Error('Não foi possível salvar a alteração do representante.')
 }
 
 /** Cria novo representante via signUp em cliente temporário (sem afetar sessão atual) */
@@ -79,34 +81,31 @@ export async function createRepresentante(data: {
 }): Promise<{ success: boolean; error?: string; userId?: string }> {
   if (!SUPABASE_URL || !SUPABASE_ANON) return { success: false, error: 'Supabase não configurado' }
 
+  const email = data.email.trim().toLowerCase()
+
+  // Convite: sem ele o banco recusa usuário novo. Leva junto os dados do perfil.
+  const { error: inviteError } = await db().rpc('invite_rep', {
+    p_email: email, p_name: data.name.trim(), p_phone: data.phone ?? null, p_region: data.region ?? null,
+    p_territory: data.territory ?? [], p_meta: data.meta ?? null,
+  })
+  if (inviteError) return { success: false, error: `Não foi possível cadastrar: ${inviteError.message}` }
+
   // Cliente temporário sem persistência — não afeta sessão do admin
   const tmp = createSupabaseClient(SUPABASE_URL, SUPABASE_ANON, {
     auth: { persistSession: false, storageKey: `tmp_signup_${Date.now()}` },
   })
-
-  const { data: authData, error } = await tmp.auth.signUp({
-    email: data.email,
-    password: data.password,
-    options: { data: { name: data.name, role: 'rep' } },
-  })
-
-  if (error) return { success: false, error: error.message }
+  const { data: authData, error } = await tmp.auth.signUp({ email, password: data.password })
+  if (error) {
+    const msg = /already registered/i.test(error.message) ? 'Já existe um usuário com este e-mail.'
+      : /password/i.test(error.message) ? 'Senha fraca: use pelo menos 6 caracteres.'
+      : `Não foi possível cadastrar: ${error.message}`
+    return { success: false, error: msg }
+  }
 
   const userId = authData.user?.id
   if (!userId) return { success: false, error: 'Usuário não criado' }
-
-  // Atualiza campos extras no profile (o trigger já cria o básico)
-  await db().from('profiles').upsert({
-    id: userId,
-    name: data.name,
-    email: data.email,
-    role: 'rep',
-    phone: data.phone ?? null,
-    region: data.region ?? null,
-    territory: data.territory ?? [],
-    meta: data.meta ?? null,
-    active: true,
-  }).eq('id', userId)
+  // E-mail repetido: o Supabase responde como se tivesse criado, mas sem identidade
+  if (authData.user?.identities?.length === 0) return { success: false, error: 'Já existe um usuário com este e-mail.' }
 
   return { success: true, userId }
 }

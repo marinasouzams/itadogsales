@@ -71,7 +71,9 @@ export default function AdminConfiguracoes() {
     await updateCompanySettings({ defaultCommissionRate: Number(commRate), defaultMonthlyGoal: Number(monthlyGoal), wholesaleGoal: Number(wholesaleGoal) || 10000, allowSalesWithoutStock: allowWithoutStock, commissionTiming: commTiming })
     // Propaga a nova meta para reps que não têm meta individual definida
     const repsWithoutMeta = repsFromDb.filter(r => !r.meta)
-    await Promise.all(repsWithoutMeta.map(r => updateProfile(r.id, { meta: Number(monthlyGoal) })))
+    try {
+      await Promise.all(repsWithoutMeta.map(r => updateProfile(r.id, { meta: Number(monthlyGoal) })))
+    } catch (e) { alert((e as Error).message) }
     refetchSettings()
     refetchUsers()
     setSettingsSaved(true)
@@ -79,7 +81,7 @@ export default function AdminConfiguracoes() {
   }
 
   const toggleRepActive = async (rep: User) => {
-    await updateProfile(rep.id, { active: !rep.active })
+    try { await updateProfile(rep.id, { active: !rep.active }) } catch (e) { alert((e as Error).message) }
     refetchUsers()
   }
 
@@ -97,7 +99,7 @@ export default function AdminConfiguracoes() {
     const newTerritory = territory.includes(city)
       ? territory.filter(c => c !== city)
       : [...territory, city]
-    await updateProfile(rep.id, { territory: newTerritory })
+    try { await updateProfile(rep.id, { territory: newTerritory }) } catch (e) { alert((e as Error).message) }
     refetchUsers()
   }
 
